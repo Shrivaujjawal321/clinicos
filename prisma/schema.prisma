@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  password  String
+  role      String   @default("receptionist")
+  clinicId  String
+  clinic    Clinic   @relation(fields: [clinicId], references: [id])
+  doctor    Doctor?
+  createdAt DateTime @default(now())
+}
+
+model Clinic {
+  id           String        @id @default(cuid())
+  name         String
+  address      String?
+  phone        String?
+  email        String?
+  users        User[]
+  doctors      Doctor[]
+  patients     Patient[]
+  appointments Appointment[]
+  bills        Bill[]
+  createdAt    DateTime      @default(now())
+}
+
+model Doctor {
+  id              String         @id @default(cuid())
+  name            String
+  specialization  String
+  qualification   String?
+  phone           String?
+  consultationFee Float          @default(500)
+  userId          String?        @unique
+  user            User?          @relation(fields: [userId], references: [id])
+  clinicId        String
+  clinic          Clinic         @relation(fields: [clinicId], references: [id])
+  appointments    Appointment[]
+  prescriptions   Prescription[]
+  createdAt       DateTime       @default(now())
+}
+
+model Patient {
+  id             String         @id @default(cuid())
+  name           String
+  age            Int
+  gender         String
+  phone          String
+  email          String?
+  address        String?
+  bloodGroup     String?
+  allergies      String?
+  medicalHistory String?
+  clinicId       String
+  clinic         Clinic         @relation(fields: [clinicId], references: [id])
+  appointments   Appointment[]
+  prescriptions  Prescription[]
+  bills          Bill[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model Appointment {
+  id           String        @id @default(cuid())
+  tokenNumber  Int
+  date         DateTime
+  timeSlot     String?
+  status       String        @default("waiting")
+  type         String        @default("consultation")
+  notes        String?
+  patientId    String
+  patient      Patient       @relation(fields: [patientId], references: [id])
+  doctorId     String
+  doctor       Doctor        @relation(fields: [doctorId], references: [id])
+  clinicId     String
+  clinic       Clinic        @relation(fields: [clinicId], references: [id])
+  prescription Prescription?
+  bill         Bill?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model Prescription {
+  id            String      @id @default(cuid())
+  diagnosis     String
+  medicines     String
+  instructions  String?
+  followUpDate  DateTime?
+  appointmentId String      @unique
+  appointment   Appointment @relation(fields: [appointmentId], references: [id])
+  patientId     String
+  patient       Patient     @relation(fields: [patientId], references: [id])
+  doctorId      String
+  doctor        Doctor      @relation(fields: [doctorId], references: [id])
+  createdAt     DateTime    @default(now())
+}
+
+model Bill {
+  id            String       @id @default(cuid())
+  billNumber    String       @unique
+  items         String
+  subtotal      Float
+  tax           Float        @default(0)
+  discount      Float        @default(0)
+  total         Float
+  status        String       @default("pending")
+  paymentMethod String?
+  appointmentId String?      @unique
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id])
+  patientId     String
+  patient       Patient      @relation(fields: [patientId], references: [id])
+  clinicId      String
+  clinic        Clinic       @relation(fields: [clinicId], references: [id])
+  createdAt     DateTime     @default(now())
+}
